@@ -25,19 +25,18 @@ public class SuiteA_StructuralTests
     }
 
     [Fact]
-    public void The_private_bonus_helper_gives_a_VIP_5_points()
+    public void VIP_gets_the_bonus_when_volume_discount_applies()
     {
-        decimal bonus = (decimal)Private("BonusFor").Invoke(null, [CustomerTier.VIP, Rules])!;
-
-        bonus.Should().Be(0.05m);
+        Quoting.VolumeRate(1200m, CustomerTier.VIP, Rules).Should().Be(0.15m);
     }
 
     [Fact]
-    public void The_private_rounding_helper_rounds_half_a_cent_away_from_zero()
+    public void Discount_rounds_half_a_cent_away_from_zero()
     {
-        decimal rounded = (decimal)Private("Round").Invoke(null, [100.005m])!;
-
-        rounded.Should().Be(100.01m);
+        var rules = new QuoteRules { VolumeThreshold = 100m, VolumeRate = 0.10m, PromoMinimum = 1000m };
+        var quote = Quoting.Calculate([new OrderLine { ProductName = "Test", UnitPrice = 100.05m, Quantity = 1 }],
+            CustomerTier.Regular, null, isFirstOrder: false, rules);
+        quote.Discount.Should().Be(10.01m);
     }
 
     [Fact]
