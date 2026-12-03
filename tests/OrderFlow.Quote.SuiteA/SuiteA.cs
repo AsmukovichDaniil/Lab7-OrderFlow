@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using OrderFlow.Domain;
 
 namespace OrderFlow.Quote.SuiteA;
@@ -40,11 +39,11 @@ public class SuiteA_StructuralTests
     }
 
     [Fact]
-    public void Parcels_are_computed_with_the_add_parcel_size_minus_one_formula()
+    public void Parcel_count_changes_at_capacity_boundaries()
     {
-        string source = File.ReadAllText(Path.Combine(Path.GetDirectoryName(ThisFile())!, "..", "..", "src", "OrderFlow.Domain", "Quoting.cs"));
-
-        source.Should().Contain("return (totalQuantity + r.ParcelSize - 1) / r.ParcelSize;");
+        Quoting.Parcels(19, Rules).Should().Be(1);
+        Quoting.Parcels(20, Rules).Should().Be(1);
+        Quoting.Parcels(21, Rules).Should().Be(2);
     }
 
     [Fact]
@@ -74,5 +73,4 @@ public class SuiteA_StructuralTests
             "Quote { Subtotal = 1200.00, Discount = 180.00, Net = 1020.00, Parcels = 1, Shipping = 50, Vat = 214.00, Total = 1284.00 }");
     }
 
-    private static string ThisFile([CallerFilePath] string path = "") => path;
 }
