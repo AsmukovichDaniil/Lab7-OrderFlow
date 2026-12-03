@@ -57,6 +57,8 @@ dotnet test tests/OrderFlow.Domain.Tests
 - `tests/OrderFlow.Smoke` — seven smoke tests through the web host
 - `tests/OrderFlow.Domain.Tests` — the unit tests of the domain: the pricing tests, the quote tests, the basket, VAT-scheme and loyalty tests, all reviewed
 - `tests/OrderFlow.Application.Tests` — the unit tests of `OrderService` over a fake store, a spy at the mail gateway and a fixed clock (reviewed in 1.6)
+- `tests/OrderFlow.Dispatch.Tests` — unit tests for dispatch policy and the `DispatchService` orchestration
+- `tests/OrderFlow.Integration.Tests` — dispatch integration tests over the real SQLite provider, including queue ordering, uniqueness and a concurrent dispatch race
 - `tests/OrderFlow.Quote.SuiteA`, `SuiteB`, `SuiteC` — three further suites over the quote engine, by three authors (new in 1.4)
 - `.github/workflows/ci.yml` — the CI workflow
 - `kit/PRODUCT.md` — the product description
@@ -72,6 +74,10 @@ dotnet test tests/OrderFlow.Domain.Tests
 **Dispatch.** A paid order is handed to the carrier from the order page or with `POST /api/orders/{id}/dispatch` (manager): the carrier is asked to collect the consignment and answers with a tracking number; the shipment (tracking number, parcels, service level, promised delivery date) is recorded against the order, the order is marked shipped and the customer is e-mailed the tracking number. The rules are in `kit/DISPATCH_POLICY.md`. The paid orders waiting for dispatch are at `GET /api/dispatch/queue`. The carrier's booking service is stood in for by a **sandbox hosted by the application** (`POST /carrier/consignments`; the accepted consignments at `GET /api/carrier/consignments`, manager); `ORDERFLOW_CARRIER_URL` or `Carrier:BaseUrl` points the dispatch step at a real service. The dispatch step is `src/OrderFlow.Infrastructure/DispatchService.cs` and has no tests yet.
 
 The unit tests of `OrderService` were reviewed: the suite in `tests/OrderFlow.Application.Tests` now works over an in-memory fake of the store, a spy at the mail gateway and a clock the test sets; the service is sealed, reads the time from its clock everywhere, and carries no member that exists for a test.
+
+## New in Laboratory Work 7
+
+Dispatch policy is calculated by the pure domain functions in `src/OrderFlow.Domain/Dispatching.cs`; `Order.CanDispatch` and `Order.Dispatch` own the state transition. The application `DispatchService` orchestrates the existing store port, a carrier gateway, email and the injected clock. `HttpCarrierGateway` is the HTTP adapter. `dotnet test` includes the unit and real SQLite integration projects above.
 
 ## New in 1.5
 

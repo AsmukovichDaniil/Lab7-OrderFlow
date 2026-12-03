@@ -73,4 +73,11 @@ public sealed class DispatchPolicyTests
         act.Should().Throw<DomainException>().WithMessage("Only a paid order can be dispatched.");
         draft.Status.Should().Be(before); draft.Shipment.Should().BeNull();
     }
+
+    [Fact]
+    public void D1_paid_order_that_already_has_a_shipment_is_refused()
+    {
+        Order(shipment: new Shipment { TrackingNumber = "EXISTING" }).CanDispatch()
+            .Should().Be("The order has already been dispatched.");
+    }
 }
