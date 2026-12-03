@@ -1,26 +1,27 @@
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using OrderFlow.Domain;
 
 namespace OrderFlow.Quote.SuiteA;
 
-// Suite A over the quote engine. Written by a colleague who wanted to "test every helper, including the private
-// ones, so that nothing can change unnoticed". Every test is green on release 1.4 as shipped.
+// Suite A over the quote engine. Each test should exercise an observable contract.
 
 public class SuiteA_StructuralTests
 {
     private static readonly QuoteRules Rules = new();
 
-    private static MethodInfo Private(string name) =>
-        typeof(Quoting).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)
-        ?? throw new MissingMethodException(nameof(Quoting), name);
+    private static List<OrderLine> Example1Lines() =>
+    [
+        new() { ProductName = "Standing desk", UnitPrice = 499m, Quantity = 2 },
+        new() { ProductName = "Office chair", UnitPrice = 189m, Quantity = 1 },
+        new() { ProductName = "Stapler", UnitPrice = 12.90m, Quantity = 1 },
+        new() { ProductName = "Paper clip", UnitPrice = 0.10m, Quantity = 1 },
+    ];
 
     [Fact]
-    public void The_private_code_matcher_ignores_case_and_surrounding_spaces()
+    public void Promo_code_matching_ignores_case_and_surrounding_spaces()
     {
-        bool matches = (bool)Private("CodeMatches").Invoke(null, [" welcome ", Rules])!;
-
-        matches.Should().BeTrue();
+        var quote = Quoting.Calculate(Example1Lines(), CustomerTier.Regular, " welcome ", isFirstOrder: true, Rules);
+        quote.Discount.Should().Be(180m);
     }
 
     [Fact]
