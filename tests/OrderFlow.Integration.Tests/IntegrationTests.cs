@@ -124,12 +124,13 @@ public sealed class IntegrationTests
         private readonly List<CarrierConsignment> requests = [];
         private TaskCompletionSource? gate;
         private TaskCompletionSource? both;
+        private int expectedBookings;
         public IReadOnlyList<CarrierConsignment> Requests { get { lock (requests) return requests.ToArray(); } }
         public Task<CarrierBooking> BookAsync(CarrierConsignment consignment, CancellationToken ct = default)
         {
             int count;
             lock (requests) { requests.Add(consignment); count = requests.Count; }
-            both?.TrySetResult();
+            if (count >= expectedBookings) both?.TrySetResult();
             return Finish(consignment, count, ct);
         }
         private async Task<CarrierBooking> Finish(CarrierConsignment c, int count, CancellationToken ct)
@@ -137,7 +138,7 @@ public sealed class IntegrationTests
             if (gate is not null) await gate.Task.WaitAsync(ct);
             return new CarrierBooking($"TRACK-{count:000}", c.Reference);
         }
-        public void HoldBookings() { gate = new(TaskCreationOptions.RunContinuationsAsynchronously); both = new(TaskCreationOptions.RunContinuationsAsynchronously); }
+        public void HoldBookings() { expectedBookings = 2; gate = new(TaskCreationOptions.RunContinuationsAsynchronously); both = new(TaskCreationOptions.RunContinuationsAsynchronously); }
         public Task WaitForBookings(int count) => both!.Task.WaitAsync(TimeSpan.FromSeconds(10));
         public void ReleaseBookings() => gate!.TrySetResult();
     }
